@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>GPS Sender</title>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<style>
+body{
+    font-family: Arial;
+    padding:30px;
+}
+
+input{
+    width:250px;
+    padding:10px;
+}
+
+button{
+    padding:10px;
+}
+</style>
+</head>
+<body>
+
+<h2>위치 공유</h2>
+
+<input id="name" placeholder="이름 입력">
+
+<button onclick="startTracking()">
+위치 공유 시작
+</button>
+
+<p id="status"></p>
+
+<script>
+
+const firebaseConfig = {
+    apiKey: "AIzaSyAJSVr4G2mQuisGryvgK-zI_BJrVYSqoLQ",
+    authDomain: "when-and-where-bba95.firebaseapp.com",
+    databaseURL: "https://when-and-where-bba95-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "when-and-where-bba95"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const db = firebase.database();
+
+function startTracking(){
+
+    const name =
+    document.getElementById("name").value;
+
+    if(!name){
+        alert("이름 입력");
+        return;
+    }
+
+    navigator.geolocation.watchPosition(
+
+        (position)=>{
+
+            const lat =
+            position.coords.latitude;
+
+            const lng =
+            position.coords.longitude;
+
+            db.ref("live_tracking/" + name)
+            .set({
+
+                lat: lat,
+                lng: lng,
+                timestamp: Date.now()
+
+            });
+
+            document.getElementById(
+                "status"
+            ).innerText =
+            "위치 전송중";
+        },
+
+        (err)=>{
+            alert(err.message);
+        },
+
+        {
+            enableHighAccuracy:true
+        }
+
+    );
+}
+
+</script>
+
+</body>
+</html>
