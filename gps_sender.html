@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html>
 <head>
@@ -16,10 +17,12 @@ body{
 input{
     width:250px;
     padding:10px;
+    margin-bottom:10px;
 }
 
 button{
     padding:10px;
+    margin-right:5px;
 }
 </style>
 </head>
@@ -27,7 +30,23 @@ button{
 
 <h2>위치 공유</h2>
 
-<input id="name" placeholder="이름 입력">
+<input
+    id="name"
+    placeholder="이름 입력"
+>
+
+<br>
+
+<input
+    id="room"
+    placeholder="방 코드 입력"
+>
+
+<br>
+
+<button onclick="createRoom()">
+방 만들기
+</button>
 
 <button onclick="startTracking()">
 위치 공유 시작
@@ -48,13 +67,55 @@ firebase.initializeApp(firebaseConfig);
 
 const db = firebase.database();
 
+function generateCode(){
+
+    const chars =
+    "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    let code = "";
+
+    for(let i=0;i<6;i++){
+
+        code += chars[
+            Math.floor(
+                Math.random() * chars.length
+            )
+        ];
+    }
+
+    return code;
+}
+
+function createRoom(){
+
+    const room =
+    generateCode();
+
+    document.getElementById(
+        "room"
+    ).value = room;
+
+    alert(
+        "방 코드 생성 완료\n\n" +
+        room +
+        "\n\n친구들에게 공유하세요."
+    );
+}
+
 function startTracking(){
 
     const name =
-    document.getElementById("name").value;
+    document.getElementById("name").value.trim();
 
-    if(!name){
-        alert("이름 입력");
+    const room =
+    document.getElementById("room").value.trim();
+
+    if(!name || !room){
+
+        alert(
+            "이름과 방 코드를 입력하세요."
+        );
+
         return;
     }
 
@@ -68,8 +129,12 @@ function startTracking(){
             const lng =
             position.coords.longitude;
 
-            db.ref("live_tracking/" + name)
-            .set({
+            db.ref(
+                "rooms/" +
+                room +
+                "/live_tracking/" +
+                name
+            ).set({
 
                 lat: lat,
                 lng: lng,
@@ -80,11 +145,16 @@ function startTracking(){
             document.getElementById(
                 "status"
             ).innerText =
-            "위치 전송중";
+            "위치 전송중\n방 코드 : " +
+            room;
         },
 
         (err)=>{
-            alert(err.message);
+
+            alert(
+                "위치 오류 : " +
+                err.message
+            );
         },
 
         {
