@@ -1,170 +1,291 @@
-```html
 <!DOCTYPE html>
-<html>
+<html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>GPS Sender</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>When & Where — GPS 공유</title>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
 <style>
-body{
-    font-family: Arial;
-    padding:30px;
-}
-
-input{
-    width:250px;
-    padding:10px;
-    margin-bottom:10px;
-}
-
-button{
-    padding:10px;
-    margin-right:5px;
-}
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;800&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --primary: #594DFF; --primary-soft: #EAE8FF;
+    --success: #22C55E; --success-soft: #DCFCE7;
+    --danger: #EF4444;  --danger-soft: #FEE2E2;
+    --warning: #F59E0B; --warning-soft: #FEF3C7;
+    --text-main: #1A1A1A; --text-sub: #4A4A4A; --text-muted: #9E9E9E;
+    --border: #E5E5E5; --bg: #F8FAFC; --card: #FFFFFF;
+    --radius-md: 12px; --radius-lg: 16px; --radius-full: 999px;
+  }
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg); color: var(--text-main);
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; padding: 24px 16px 48px;
+  }
+  .app-header { width: 100%; max-width: 420px; margin-bottom: 20px; text-align: center; }
+  .app-header h1 { font-size: 22px; font-weight: 800; color: var(--primary); }
+  .app-header p  { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+  .card {
+    width: 100%; max-width: 420px; background: var(--card);
+    border-radius: var(--radius-lg); border: 1px solid var(--border);
+    padding: 20px; margin-bottom: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .card-title { font-size: 14px; font-weight: 700; color: var(--text-sub); margin-bottom: 12px; }
+  input {
+    width: 100%; padding: 12px 14px;
+    border: 1.5px solid var(--border); border-radius: var(--radius-md);
+    font-size: 15px; font-family: inherit; background: #F5F5F5;
+    color: var(--text-main); margin-bottom: 10px;
+    transition: border-color .15s, box-shadow .15s; outline: none;
+  }
+  input:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px var(--primary-soft); }
+  input::placeholder { color: var(--text-muted); }
+  input[readonly] { background: var(--primary-soft); color: var(--primary); font-weight: 700; cursor: default; border-color: var(--primary); }
+  .invite-badge { background: var(--primary-soft); border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 12px; text-align: center; }
+  .invite-badge .label { font-size: 11px; color: var(--primary); font-weight: 600; margin-bottom: 4px; }
+  .invite-badge .code  { font-size: 26px; font-weight: 800; color: var(--primary); letter-spacing: 4px; }
+  button { width: 100%; padding: 14px; border: none; border-radius: var(--radius-md); font-size: 15px; font-weight: 700; font-family: inherit; cursor: pointer; transition: background .15s, transform .1s; }
+  button:active { transform: scale(0.98); }
+  .btn-primary { background: var(--primary); color: #fff; margin-bottom: 10px; }
+  .btn-primary:hover { background: #4840D6; }
+  .btn-primary:disabled { background: #C4C0FF; cursor: not-allowed; transform: none; }
+  .btn-danger { background: var(--danger-soft); color: var(--danger); margin-bottom: 10px; display: none; }
+  .btn-danger:hover { background: #FECACA; }
+  .status-banner { width: 100%; max-width: 420px; border-radius: var(--radius-md); padding: 14px 16px; font-size: 13px; font-weight: 600; margin-bottom: 14px; display: none; align-items: flex-start; gap: 10px; }
+  .status-banner.show { display: flex; }
+  .status-banner.info    { background: var(--primary-soft); color: var(--primary); }
+  .status-banner.success { background: var(--success-soft); color: #16A34A; }
+  .status-banner.danger  { background: var(--danger-soft);  color: var(--danger); }
+  .status-banner.warning { background: var(--warning-soft); color: #B45309; }
+  .status-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .status-body { flex: 1; line-height: 1.5; }
+  .status-body .status-title  { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+  .status-body .status-detail { font-size: 12px; font-weight: 400; }
+  .loc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .loc-item { background: #F8FAFC; border-radius: 8px; padding: 10px 12px; border: 1px solid var(--border); }
+  .loc-item .loc-label { font-size: 10px; color: var(--text-muted); font-weight: 600; margin-bottom: 3px; }
+  .loc-item .loc-val   { font-size: 13px; font-weight: 700; color: var(--text-main); }
+  .member-list { margin-top: 8px; }
+  .member-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .member-item:last-child { border-bottom: none; }
+  .member-name   { font-weight: 700; color: var(--text-main); }
+  .member-status { font-size: 12px; color: var(--text-muted); }
+  .dot-live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--success); margin-right: 5px; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+  .appt-row { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; }
+  .appt-label { color: var(--text-muted); font-size: 12px; }
+  .appt-val   { font-weight: 700; color: var(--text-main); }
 </style>
 </head>
 <body>
 
-<h2>위치 공유</h2>
+<div class="app-header">
+  <h1>📍 When &amp; Where</h1>
+  <p>실시간 위치 공유</p>
+</div>
 
-<input
-    id="name"
-    placeholder="이름 입력"
->
+<div class="status-banner" id="status-banner">
+  <div class="status-icon" id="status-icon"></div>
+  <div class="status-body">
+    <div class="status-title"  id="status-title"></div>
+    <div class="status-detail" id="status-detail"></div>
+  </div>
+</div>
 
-<br>
+<!-- 입력 카드 -->
+<div class="card" id="input-card">
+  <div class="card-title">👤 내 정보</div>
+  <input id="inp-name" type="text" placeholder="닉네임" autocomplete="off">
+  <input id="inp-room" type="text" placeholder="초대코드 (6자리)" maxlength="6"
+         autocomplete="off" oninput="this.value=this.value.toUpperCase()">
+  <button class="btn-primary" id="btn-start" onclick="startTracking()">
+    📡 위치 공유 시작
+  </button>
+  <button class="btn-danger" id="btn-stop" onclick="stopTracking()">
+    ⏹ 공유 중지
+  </button>
+</div>
 
-<input
-    id="room"
-    placeholder="방 코드 입력"
->
+<!-- 약속 정보 카드 (자동 입력된 경우 표시) -->
+<div class="card" id="appt-card" style="display:none">
+  <div class="card-title">📅 약속 정보</div>
+  <div class="appt-row"><span class="appt-label">장소</span><span class="appt-val" id="appt-place">—</span></div>
+  <div class="appt-row"><span class="appt-label">시각</span><span class="appt-val" id="appt-time">—</span></div>
+</div>
 
-<br>
+<!-- 현재 위치 카드 -->
+<div class="card" id="loc-card" style="display:none">
+  <div class="card-title"><span class="dot-live"></span>위치 공유 중</div>
+  <div class="invite-badge">
+    <div class="label">초대코드</div>
+    <div class="code" id="display-code">——</div>
+  </div>
+  <div class="loc-grid">
+    <div class="loc-item"><div class="loc-label">위도</div><div class="loc-val" id="disp-lat">—</div></div>
+    <div class="loc-item"><div class="loc-label">경도</div><div class="loc-val" id="disp-lng">—</div></div>
+    <div class="loc-item"><div class="loc-label">정확도</div><div class="loc-val" id="disp-acc">—</div></div>
+    <div class="loc-item"><div class="loc-label">마지막 업데이트</div><div class="loc-val" id="disp-time">—</div></div>
+  </div>
+</div>
 
-<button onclick="createRoom()">
-방 만들기
-</button>
-
-<button onclick="startTracking()">
-위치 공유 시작
-</button>
-
-<p id="status"></p>
+<!-- 멤버 카드 -->
+<div class="card" id="members-card" style="display:none">
+  <div class="card-title">👥 함께 공유 중인 멤버</div>
+  <div class="member-list" id="member-list">
+    <div class="member-item"><span class="member-status">아직 공유 중인 멤버가 없어요</span></div>
+  </div>
+</div>
 
 <script>
-
 const firebaseConfig = {
-    apiKey: "AIzaSyAJSVr4G2mQuisGryvgK-zI_BJrVYSqoLQ",
-    authDomain: "when-and-where-bba95.firebaseapp.com",
-    databaseURL: "https://when-and-where-bba95-default-rtdb.asia-southeast1.firebasedatabase.app",
-    projectId: "when-and-where-bba95"
+  apiKey: "AIzaSyAJSVr4G2mQuisGryvgK-zI_BJrVYSqoLQ",
+  authDomain: "when-and-where-bba95.firebaseapp.com",
+  databaseURL: "https://when-and-where-bba95-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "when-and-where-bba95"
 };
-
 firebase.initializeApp(firebaseConfig);
-
 const db = firebase.database();
 
-function generateCode(){
+let watchId = null, unsubscribe = null;
+let currentName = "", currentRoom = "";
 
-    const chars =
-    "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-
-    let code = "";
-
-    for(let i=0;i<6;i++){
-
-        code += chars[
-            Math.floor(
-                Math.random() * chars.length
-            )
-        ];
-    }
-
-    return code;
+// ── 상태 배너 ─────────────────────────────────────────────
+function showBanner(type, icon, title, detail) {
+  const b = document.getElementById("status-banner");
+  b.className = "status-banner show " + type;
+  document.getElementById("status-icon").textContent   = icon;
+  document.getElementById("status-title").textContent  = title;
+  document.getElementById("status-detail").textContent = detail || "";
 }
 
-function createRoom(){
+// ── URL 파라미터 자동 입력 ────────────────────────────────
+(function() {
+  const p = new URLSearchParams(window.location.search);
+  const name  = p.get("name");
+  const room  = p.get("room");
+  const place = p.get("place");
+  const time  = p.get("time");
 
-    const room =
-    generateCode();
+  if (name) document.getElementById("inp-name").value = decodeURIComponent(name);
+  if (room) document.getElementById("inp-room").value = decodeURIComponent(room).toUpperCase();
 
-    document.getElementById(
-        "room"
-    ).value = room;
+  // 약속 장소·시각 표시
+  if (place || time) {
+    document.getElementById("appt-card").style.display = "block";
+    if (place) document.getElementById("appt-place").textContent = decodeURIComponent(place);
+    if (time)  document.getElementById("appt-time").textContent  = decodeURIComponent(time);
+  }
 
-    alert(
-        "방 코드 생성 완료\n\n" +
-        room +
-        "\n\n친구들에게 공유하세요."
-    );
+  if (name && room) {
+    showBanner("success", "✅", "정보가 자동으로 입력됐어요",
+               '"위치 공유 시작" 버튼을 눌러주세요.');
+  }
+})();
+
+// ── 위치 공유 시작 ────────────────────────────────────────
+function startTracking() {
+  const name = document.getElementById("inp-name").value.trim();
+  const room = document.getElementById("inp-room").value.trim().toUpperCase();
+  if (!name || !room) { showBanner("danger","⚠️","입력 오류","닉네임과 초대코드를 모두 입력해주세요."); return; }
+  if (room.length !== 6) { showBanner("danger","⚠️","초대코드 오류","초대코드는 6자리여야 합니다."); return; }
+  if (!navigator.geolocation) { showBanner("danger","❌","GPS 미지원","이 브라우저는 위치 서비스를 지원하지 않습니다."); return; }
+
+  currentName = name; currentRoom = room;
+  showBanner("info", "⏳", "위치 권한 요청 중...", "브라우저 팝업에서 '허용'을 눌러주세요.");
+  document.getElementById("btn-start").disabled = true;
+
+  watchId = navigator.geolocation.watchPosition(onPosition, onError,
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
 }
 
-function startTracking(){
+function onPosition(pos) {
+  const lat = pos.coords.latitude, lng = pos.coords.longitude, acc = pos.coords.accuracy;
+  const now = new Date();
 
-    const name =
-    document.getElementById("name").value.trim();
+  db.ref(`rooms/${currentRoom}/live_tracking/${currentName}`).set({
+    lat, lng, accuracy: acc, timestamp: Date.now()
+  });
 
-    const room =
-    document.getElementById("room").value.trim();
+  const t = now.toLocaleTimeString("ko-KR", {hour:"2-digit", minute:"2-digit", second:"2-digit"});
+  document.getElementById("disp-lat").textContent  = lat.toFixed(5);
+  document.getElementById("disp-lng").textContent  = lng.toFixed(5);
+  document.getElementById("disp-acc").textContent  = Math.round(acc) + "m";
+  document.getElementById("disp-time").textContent = t;
+  document.getElementById("display-code").textContent = currentRoom;
 
-    if(!name || !room){
+  document.getElementById("input-card").style.display   = "none";
+  document.getElementById("loc-card").style.display     = "block";
+  document.getElementById("members-card").style.display = "block";
+  document.getElementById("btn-stop").style.display     = "block";
 
-        alert(
-            "이름과 방 코드를 입력하세요."
-        );
+  showBanner("success", "📡", "위치 공유 중",
+             `초대코드 ${currentRoom} · 정확도 ${Math.round(acc)}m`);
 
-        return;
-    }
-
-    navigator.geolocation.watchPosition(
-
-        (position)=>{
-
-            const lat =
-            position.coords.latitude;
-
-            const lng =
-            position.coords.longitude;
-
-            db.ref(
-                "rooms/" +
-                room +
-                "/live_tracking/" +
-                name
-            ).set({
-
-                lat: lat,
-                lng: lng,
-                timestamp: Date.now()
-
-            });
-
-            document.getElementById(
-                "status"
-            ).innerText =
-            "위치 전송중\n방 코드 : " +
-            room;
-        },
-
-        (err)=>{
-
-            alert(
-                "위치 오류 : " +
-                err.message
-            );
-        },
-
-        {
-            enableHighAccuracy:true
-        }
-
-    );
+  if (!unsubscribe) {
+    unsubscribe = db.ref(`rooms/${currentRoom}/live_tracking`).on("value", snap => {
+      renderMembers(snap.val() || {});
+    });
+  }
 }
 
+function onError(err) {
+  document.getElementById("btn-start").disabled = false;
+  const msgs = {1:"위치 권한이 거부됐어요. 브라우저 설정에서 위치를 허용해주세요.",
+                2:"위치를 가져올 수 없어요. 잠시 후 다시 시도해주세요.",
+                3:"위치 요청 시간이 초과됐어요. 다시 시도해주세요."};
+  showBanner("danger","❌","위치 오류", msgs[err.code] || err.message);
+}
+
+// ── 공유 중지 ─────────────────────────────────────────────
+function stopTracking() {
+  if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+  if (unsubscribe) {
+    db.ref(`rooms/${currentRoom}/live_tracking`).off("value", unsubscribe);
+    unsubscribe = null;
+  }
+  if (currentName && currentRoom) {
+    db.ref(`rooms/${currentRoom}/live_tracking/${currentName}`).remove();
+  }
+  document.getElementById("input-card").style.display   = "block";
+  document.getElementById("loc-card").style.display     = "none";
+  document.getElementById("members-card").style.display = "none";
+  document.getElementById("btn-start").disabled         = false;
+  document.getElementById("btn-stop").style.display     = "none";
+  showBanner("warning","⏹","공유 중지됨","다시 시작하려면 위 버튼을 눌러주세요.");
+}
+
+// ── 멤버 리스트 ───────────────────────────────────────────
+function renderMembers(data) {
+  const list = document.getElementById("member-list");
+  const keys = Object.keys(data);
+  if (!keys.length) {
+    list.innerHTML = '<div class="member-item"><span class="member-status">아직 공유 중인 멤버가 없어요</span></div>';
+    return;
+  }
+  list.innerHTML = keys.map(name => {
+    const info = data[name];
+    const isMe = name === currentName;
+    const ts = info.timestamp
+      ? new Date(info.timestamp).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})
+      : "-";
+    return `<div class="member-item">
+      <div>
+        <span class="member-name">${isMe?"🙋 ":""}${name}</span>
+        ${isMe?'<span style="font-size:11px;background:#EAE8FF;color:#594DFF;border-radius:999px;padding:1px 7px;margin-left:6px;font-weight:700">나</span>':""}
+      </div>
+      <span class="member-status"><span class="dot-live"></span>${ts} 업데이트</span>
+    </div>`;
+  }).join("");
+}
+
+document.getElementById("inp-room").addEventListener("keydown", e => {
+  if (e.key === "Enter") startTracking();
+});
 </script>
-
 </body>
 </html>
